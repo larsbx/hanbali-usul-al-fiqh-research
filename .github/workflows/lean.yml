@@ -1,10 +1,36 @@
 name: Lean checks
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   lean:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
+      - name: Install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cold build of pinned imports and local targets
+        run: |
+          set -euo pipefail
+          lean --version
+          lake build
+      - name: Strict local replay and scoped axiom audit
+        run: |
+          set -euo pipefail
+          : > checks.log
+          lake env lean -DwarningAsError=true HanbaliUsul.lean | tee -a checks.log
+          python3 check_axioms.py --check-pins checks.log
+      - name: Retain exact-head proof evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: scoped-lean-receipts
+          path: |
+            checks.log
+            lake-manifest.json
