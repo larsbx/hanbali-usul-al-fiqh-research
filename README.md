@@ -25,3 +25,7 @@ The code's `Assessment.candidate` has no validity, admission, or authority seman
 ## Verification
 
 Lean 4.34.1; `lake build` checks the domain module, exact finite examples, and reports theorem axiom footprints. The initial results are conditional on reviewed coverage and interpretations; they do not authenticate the sources nor establish a complete Hanbali inference engine.
+
+## Non-vacuity (USUL-01)
+
+An empty ordered catalogue may replay exactly in the general kernel. Here assessmentCoverage withholds both explicit and silence-based candidates when there are no declared rules. The exception list may be empty. This is a conservative local choice, not a proof of search completeness. The silence constructor remains a conditional input, not a result of a text search. Binding the inventory and its review to the exact IDA scope, profile and active registry remains open.

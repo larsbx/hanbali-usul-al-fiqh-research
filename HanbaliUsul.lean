@@ -17,6 +17,10 @@ inductive Assessment where
 
 abbrev CoverageReceipt := FiniteCoverageReceipt Nat Nat
 
+/-- An empty catalogue can replay exactly, but provides no evidence of search. -/
+def assessmentCoverage (coverage : CoverageReceipt) : Coverage :=
+  if coverage.declaredRules = [] then .incomplete else verifyCoverage coverage
+
 /-- This returns a candidate normative result, not a validity judgement.
     Coverage and domain are computed from shared-kernel receipts rather than
     accepted as free certified/classified arguments. -/
@@ -25,11 +29,11 @@ def assess (coverage : CoverageReceipt) (scope : ScopeClassificationReceipt) :
   | .conflicting => .conflict
   | .unresolved => .pending
   | .attested ruling =>
-    match verifyCoverage coverage, verifiedDomain scope with
+    match assessmentCoverage coverage, verifiedDomain scope with
     | .certified, some d => .candidate (Usul.Sadi.ruled d (some ruling))
     | _, _ => .pending
   | .sourceSilence =>
-    match verifyCoverage coverage, verifiedDomain scope with
+    match assessmentCoverage coverage, verifiedDomain scope with
     | .certified, some d => .candidate (Usul.Sadi.ruled d none)
     | _, _ => .pending
 
@@ -57,15 +61,21 @@ theorem empty_candidates_pending (coverage : CoverageReceipt)
 
 theorem incomplete_silence_pending (coverage : CoverageReceipt)
     (scope : ScopeClassificationReceipt)
-    (h : verifyCoverage coverage = .incomplete) :
+    (h : assessmentCoverage coverage = .incomplete) :
     assess coverage scope .sourceSilence = .pending := by
-  simp [assess, h]
+  cases hd : verifiedDomain scope <;> simp only [assess, h, hd]
 
 theorem unclassified_silence_pending (coverage : CoverageReceipt)
     (scope : ScopeClassificationReceipt)
     (h : verifiedDomain scope = none) :
     assess coverage scope .sourceSilence = .pending := by
-  simp [assess, h]
+  cases hc : assessmentCoverage coverage <;> simp only [assess, hc, h]
+
+theorem empty_inventory_pending (coverage : CoverageReceipt)
+    (scope : ScopeClassificationReceipt) (h : coverage.declaredRules = []) :
+    assess coverage scope .sourceSilence = .pending := by
+  apply incomplete_silence_pending
+  simp [assessmentCoverage, h]
 
 theorem unresolved_pending (coverage : CoverageReceipt)
     (scope : ScopeClassificationReceipt) :
@@ -83,19 +93,23 @@ theorem candidate_requires_valid_receipts (coverage : CoverageReceipt)
     (ruling : Usul.Hukm)
     (h : assess coverage scope evidence = .candidate ruling) :
     coverage.Valid ∧ scope.Valid := by
-  by_cases hc : coverage.Valid
-  · refine ⟨hc, ?_⟩
-    by_cases hs : scope.Valid
-    · exact hs
-    · have hd : verifiedDomain scope = none := by simp [verifiedDomain, hs]
-      cases evidence <;> simp [assess, hd] at h
-  · have hv : verifyCoverage coverage = .incomplete := by
-      simp [verifyCoverage, hc]
-    cases evidence <;> simp [assess, hv] at h
+  cases hc : assessmentCoverage coverage with
+  | incomplete =>
+    cases evidence <;> simp [assess, hc] at h
+  | certified =>
+    have valid : coverage.Valid := by
+      apply (verifyCoverage_certified_iff coverage).mp
+      unfold assessmentCoverage at hc
+      split at hc
+      · contradiction
+      · exact hc
+    refine ⟨valid, (verifiedDomain_ne_none_iff scope).mp ?_⟩
+    intro hd
+    cases evidence <;> simp [assess, hc, hd] at h
 
 theorem worship_default (coverage : CoverageReceipt)
     (scope : ScopeClassificationReceipt)
-    (hc : verifyCoverage coverage = .certified)
+    (hc : assessmentCoverage coverage = .certified)
     (hs : verifiedDomain scope = some .ibada) :
     assess coverage scope .sourceSilence = .candidate .haram := by
   simpa [assess, hc, hs] using
@@ -103,7 +117,7 @@ theorem worship_default (coverage : CoverageReceipt)
 
 theorem custom_default (coverage : CoverageReceipt)
     (scope : ScopeClassificationReceipt)
-    (hc : verifyCoverage coverage = .certified)
+    (hc : assessmentCoverage coverage = .certified)
     (hs : verifiedDomain scope = some .ada) :
     assess coverage scope .sourceSilence = .candidate .mubah := by
   simpa [assess, hc, hs] using
@@ -111,7 +125,7 @@ theorem custom_default (coverage : CoverageReceipt)
 
 theorem explicit_dalil_prevails (coverage : CoverageReceipt)
     (scope : ScopeClassificationReceipt) (d : Usul.Domain) (ruling : Usul.Hukm)
-    (hc : verifyCoverage coverage = .certified)
+    (hc : assessmentCoverage coverage = .certified)
     (hs : verifiedDomain scope = some d) :
     assess coverage scope (.attested ruling) = .candidate ruling := by
   simpa [assess, hc, hs] using
@@ -134,6 +148,11 @@ def adaScope : ScopeClassificationReceipt :=
 def ibadaScope : ScopeClassificationReceipt :=
   { adaScope with domain := some .ibada }
 
+def emptyInventory : CoverageReceipt := ⟨1, [], [], [], []⟩
+
+example : verifyCoverage emptyInventory = .certified := by decide
+example : assess emptyInventory adaScope .sourceSilence = .pending := by decide
+example : assess emptyInventory ibadaScope .sourceSilence = .pending := by decide
 example : assess completeCoverage adaScope .sourceSilence = .candidate .mubah := by decide
 example : assess completeCoverage ibadaScope .sourceSilence = .candidate .haram := by decide
 example : assess {completeCoverage with version := 0} adaScope .sourceSilence = .pending := by decide
@@ -149,6 +168,7 @@ example : assess completeCoverage ibadaScope (.attested .wajib) = .candidate .wa
 
 #print axioms no_consensus_means_no_silence
 #print axioms empty_candidates_pending
+#print axioms empty_inventory_pending
 #print axioms incomplete_silence_pending
 #print axioms unclassified_silence_pending
 #print axioms unresolved_pending
