@@ -5,7 +5,7 @@ defaultTargets = ["HanbaliUsul"]
 [[require]]
 name = "hanbaliFormalKernel"
 git = "https://github.com/larsbx/hanbali-formal-kernel.git"
-rev = "e3ab076964f3ce3f98ce5a7fe93c9cf5b276e09e"
+rev = "c73899225dca4ec35b4cb03d350786a784b4dc36"
 
 [[lean_lib]]
 name = "HanbaliUsul"
