@@ -5,8 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-EXPECTED = set(["Hanbali.UsulTheory.no_consensus_means_no_silence","Hanbali.UsulTheory.empty_candidates_pending","Hanbali.UsulTheory.incomplete_silence_pending","Hanbali.UsulTheory.unresolved_pending","Hanbali.UsulTheory.conflict_not_defaulted","Hanbali.UsulTheory.worship_default","Hanbali.UsulTheory.custom_default","Hanbali.UsulTheory.explicit_dalil_prevails"])
-PINS = {"usul":"6df5be0b5d12bd36a0696a9052fc90b9b08e28e9","hanbaliFormalKernel":"e3ab076964f3ce3f98ce5a7fe93c9cf5b276e09e"}
+EXPECTED = set(["Hanbali.UsulTheory.no_consensus_means_no_silence","Hanbali.UsulTheory.empty_candidates_pending","Hanbali.UsulTheory.incomplete_silence_pending","Hanbali.UsulTheory.unclassified_silence_pending","Hanbali.UsulTheory.unresolved_pending","Hanbali.UsulTheory.conflict_not_defaulted","Hanbali.UsulTheory.candidate_requires_valid_receipts","Hanbali.UsulTheory.worship_default","Hanbali.UsulTheory.custom_default","Hanbali.UsulTheory.explicit_dalil_prevails"])
+PINS = {"usul":"6df5be0b5d12bd36a0696a9052fc90b9b08e28e9","hanbaliFormalKernel":"c73899225dca4ec35b4cb03d350786a784b4dc36"}
 ALLOWED = {"propext", "Quot.sound"}
 RECEIPT = re.compile(
     r"^'([^']+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])$",
